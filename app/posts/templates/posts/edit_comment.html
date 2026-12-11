@@ -1,0 +1,1 @@
+{% extends 'base.html' %}{% from 'macros/form_macros.html' import render_field %}{% block content %}<div class="panel"><h1 class="h3">Редагувати коментар</h1><form method="post">{{ form.hidden_tag() }}{{ render_field(form.body) }}{{ form.submit(class='btn btn-primary') }}</form></div>{% endblock %}

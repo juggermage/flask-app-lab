@@ -5,6 +5,12 @@ from flask import abort, current_app, flash, redirect, render_template, request,
 from werkzeug.datastructures import FileStorage
 
 from . import product_bp, storage
+from flask_login import current_user
+
+@product_bp.before_request
+def restrict_legacy_writes():
+    if request.method not in ("GET", "HEAD", "OPTIONS") and not (current_user.is_authenticated and current_user.is_admin):
+        abort(403)
 from .forms import CATEGORY_LABELS, DeleteForm, ProductForm
 
 

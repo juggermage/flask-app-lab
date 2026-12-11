@@ -1,6 +1,8 @@
 import os
 
-from flask import Flask, render_template
+from flask import Flask, render_template, redirect, url_for
+from flask_wtf.csrf import CSRFProtect
+from flask_mail import Mail
 from flask_migrate import Migrate
 from flask_bcrypt import Bcrypt
 from flask_login import LoginManager
@@ -12,6 +14,8 @@ from .models import Base
 # Розширення створюються без застосунку і прив'язуються до нього у create_app()
 db = SQLAlchemy(model_class=Base)
 migrate = Migrate()
+csrf = CSRFProtect()
+mail = Mail()
 bcrypt = Bcrypt()
 login_manager = LoginManager()
 login_manager.login_view = "users.login"
@@ -34,6 +38,8 @@ def create_app(config_name=None):
 
     # Розширення
     db.init_app(app)
+    csrf.init_app(app)
+    mail.init_app(app)
     bcrypt.init_app(app)
     login_manager.init_app(app)
     migrate.init_app(app, db, render_as_batch=True)  # batch-режим потрібен SQLite для ALTER
@@ -51,6 +57,11 @@ def create_app(config_name=None):
     app.register_blueprint(user_bp)
     app.register_blueprint(product_bp)
     app.register_blueprint(post_bp)
+    from .social import social_bp, views
+    app.register_blueprint(social_bp)
+    @app.get("/feed")
+    def feed():
+        return redirect(url_for("posts.all_posts"))
 
     # Сховище товарів (TinyDB) з лабораторної 5
     from .products.storage import init_storage
@@ -65,4 +76,15 @@ def create_app(config_name=None):
     def page_not_found(error):
         return render_template("404.html", title="Не знайдено"), 404
 
+    @app.after_request
+    def security_headers(response):
+        response.headers["X-Content-Type-Options"] = "nosniff"
+        response.headers["X-Frame-Options"] = "SAMEORIGIN"
+        return response
+
+    @app.errorhandler(403)
+    @app.errorhandler(400)
+    @app.errorhandler(413)
+    def request_error(error):
+        return render_template("error.html", code=error.code, message=error.description), error.code
     return app

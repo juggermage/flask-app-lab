@@ -26,6 +26,10 @@ class Post(db.Model):
     __tablename__ = "posts"
 
     id: Mapped[int] = mapped_column(primary_key=True)
+    image: Mapped[str | None] = mapped_column(sa.String(100))
+    comments: Mapped[list["Comment"]] = relationship(cascade="all, delete-orphan", order_by="Comment.created")
+    likes: Mapped[list["Like"]] = relationship(cascade="all, delete-orphan")
+    bookmarks: Mapped[list["Bookmark"]] = relationship(cascade="all, delete-orphan")
     title: Mapped[str] = mapped_column(sa.String(150))
     content: Mapped[str] = mapped_column(sa.Text)
     posted: Mapped[datetime] = mapped_column(default=utcnow)
@@ -56,3 +60,22 @@ class Tag(db.Model):
 
     def __repr__(self):
         return f"<Tag(id={self.id}, name={self.name!r})>"
+
+class Comment(db.Model):
+    __tablename__ = "comments"
+    id: Mapped[int] = mapped_column(primary_key=True)
+    post_id: Mapped[int] = mapped_column(sa.ForeignKey("posts.id", ondelete="CASCADE"), index=True)
+    user_id: Mapped[int] = mapped_column(sa.ForeignKey("users.id", ondelete="CASCADE"), index=True)
+    body: Mapped[str] = mapped_column(sa.String(2000))
+    created: Mapped[datetime] = mapped_column(default=utcnow)
+    user: Mapped["User"] = relationship()
+
+class Like(db.Model):
+    __tablename__ = "likes"
+    post_id: Mapped[int] = mapped_column(sa.ForeignKey("posts.id", ondelete="CASCADE"), primary_key=True)
+    user_id: Mapped[int] = mapped_column(sa.ForeignKey("users.id", ondelete="CASCADE"), primary_key=True)
+
+class Bookmark(db.Model):
+    __tablename__ = "bookmarks"
+    post_id: Mapped[int] = mapped_column(sa.ForeignKey("posts.id", ondelete="CASCADE"), primary_key=True)
+    user_id: Mapped[int] = mapped_column(sa.ForeignKey("users.id", ondelete="CASCADE"), primary_key=True)

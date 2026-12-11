@@ -1,41 +1,4 @@
-{% extends 'base.html' %}
-
-{% block title %}{{ post.title }}{% endblock %}
-
-{% block css %}
-    <link rel="stylesheet" href="{{ url_for('posts.static', filename='css/posts.css') }}">
-{% endblock %}
-
-{% block content %}
-<nav aria-label="breadcrumb">
-    <ol class="breadcrumb">
-        <li class="breadcrumb-item"><a href="{{ url_for('posts.all_posts') }}">Пости</a></li>
-        <li class="breadcrumb-item active" aria-current="page">{{ post.title }}</li>
-    </ol>
-</nav>
-
-<article class="card post-card">
-    <div class="card-body">
-        <h1 class="h2 card-title">{{ post.title }}</h1>
-        <p class="text-muted small mb-2">
-            Автор: {{ post.user.username if post.user else 'Anonymous' }} &middot; {{ post.posted.strftime('%d.%m.%Y %H:%M') }}
-            {% if not post.is_active %}&middot; <span class="badge text-bg-secondary">неактивний</span>{% endif %}
-        </p>
-        <p class="mb-3"><span class="badge tech-badge">{{ post.category|post_category }}</span></p>
-        <p class="card-text post-content">{{ post.content }}</p>
-
-        {% if post.tags %}
-        <p class="post-tags">
-            Теги:
-            {% for tag in post.tags %}<span class="post-tag">{{ tag.name }}</span>{% endfor %}
-        </p>
-        {% endif %}
-
-        <div class="d-flex flex-wrap gap-2 mt-4">
-            <a href="{{ url_for('posts.all_posts') }}" class="btn btn-outline-secondary">&larr; До списку</a>
-            <a href="{{ url_for('posts.update_post', id=post.id) }}" class="btn btn-accent">Edit</a>
-            <a href="{{ url_for('posts.delete_post', id=post.id) }}" class="btn btn-outline-danger">Delete</a>
-        </div>
-    </div>
-</article>
-{% endblock %}
+{% extends 'base.html' %}{% from 'macros/social.html' import post_card,avatar,token with context %}{% from 'macros/form_macros.html' import render_field %}
+{% block content %}{{ post_card(post,true) }}<section class="panel"><h2 class="h4">Коментарі</h2>
+{% if current_user.is_authenticated %}<form method="post" action="{{ url_for('posts.add_comment',id=post.id) }}">{{ form.hidden_tag() }}{{ render_field(form.body) }}{{ form.submit(class='btn btn-primary') }}</form>{% else %}<a href="{{ url_for('users.login') }}">Увійдіть, щоб коментувати</a>{% endif %}
+{% for c in post.comments %}<div class="comment"><div class="person">{{ avatar(c.user) }}<div><a href="{{ url_for('social.profile',id=c.user_id) }}">{{ c.user.name }}</a><div class="muted">{{ c.created.strftime('%d.%m.%Y %H:%M') }}</div></div></div><p class="mt-3 post-content">{{ c.body }}</p>{% if can_edit(c.user_id) %}<div class="actions"><a href="{{ url_for('posts.edit_comment',id=c.id) }}">Редагувати</a><form method="post" action="{{ url_for('posts.delete_comment',id=c.id) }}">{{ token() }}<button class="btn btn-sm btn-outline-danger">Видалити</button></form></div>{% endif %}</div>{% else %}<p class="muted mt-3">Ще немає коментарів.</p>{% endfor %}</section>{% endblock %}

@@ -76,7 +76,7 @@ def inject_profile():
 
 
 def main():
-    return render_template("index.html", title="Головна")
+    return redirect(url_for("posts.all_posts"))
 
 
 def home():

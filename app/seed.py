@@ -36,3 +36,46 @@ def register_commands(app):
                                 user=author, tags=tags))
         db.session.commit()
         click.echo("Створено: 2 авторів, 3 теги, 5 постів.")
+
+    @app.cli.command("create-admin")
+    @click.option("--username", prompt=True)
+    @click.option("--email", prompt=True)
+    @click.password_option()
+    def create_admin(username, email, password):
+        """Створити адміністратора без пароля в коді."""
+        if len(password) < 8 or len(password.encode()) > 72:
+            raise click.ClickException("Пароль: від 8 символів до 72 байтів.")
+        user = db.session.scalar(db.select(User).where(User.username==username))
+        if user:
+            raise click.ClickException("Користувач уже існує; оберіть інше ім’я.")
+        if db.session.scalar(db.select(User).where(User.email==email)):
+            raise click.ClickException("Email уже використовується.")
+        user=User(username=username,email=email,is_admin=True)
+        user.set_password(password)
+        db.session.add(user)
+        db.session.commit()
+        click.echo("Адміністратора створено.")
+
+    @app.cli.command("seed-social")
+    def seed_social():
+        """Необов'язкові демонстраційні пости та користувачі."""
+        if db.session.scalar(db.select(User).where(User.username=="demo_olena")):
+            click.echo("Демонстраційні дані вже є.")
+            return
+        people=[]
+        for name,display,bio in [("demo_olena","Олена","Вивчаю веброзробку та фотографую."),("demo_max","Максим","Python, Flask і подорожі."),("demo_ira","Ірина","Люблю книжки та дизайн.")]:
+            u=User(username=name,email=name+"@example.com",display_name=display,bio=bio,email_notifications=False)
+            u.set_password("DemoPass123!")
+            people.append(u)
+        db.session.add_all(people)
+        for i,(title,body) in enumerate([
+            ("Мій перший Flask-проєкт","<p>Сьогодні запустила свій <strong>перший вебзастосунок</strong>!</p>"),
+            ("Що читаєте цього тижня?","<p>Шукаю цікаві рекомендації книжок.</p>"),
+            ("Маленькі кроки — великі результати","<p>Навчаюся програмуванню щодня.</p>"),
+            ("Поради для Python","<ul><li>Пишіть тести</li><li>Читайте документацію</li></ul>"),
+            ("Прогулянка містом","<p>Чудовий день для нових фотографій.</p>"),
+            ("Вітаю у Pulse!","<p>Діліться думками та знаходьте однодумців.</p>")
+        ]):
+            db.session.add(Post(title=title,content=body,category="tech" if i in (0,3) else "other",user=people[i%3]))
+        db.session.commit()
+        click.echo("Демо: demo_olena / demo_max / demo_ira; пароль DemoPass123!")

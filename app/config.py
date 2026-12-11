@@ -2,6 +2,7 @@
 
 import os
 import tempfile
+import secrets
 
 from dotenv import load_dotenv
 
@@ -15,7 +16,15 @@ load_dotenv(os.path.join(BASE_DIR, ".env"))
 class Config:
     """Базова конфігурація для всіх середовищ."""
 
-    SECRET_KEY = os.getenv("SECRET_KEY", "lab6-dev-secret-key")
+    SECRET_KEY = os.getenv("SECRET_KEY") or secrets.token_hex(32)
+    SOCIAL_UPLOADS = os.path.join(BASE_DIR, "instance", "social_uploads")
+    MAIL_ENABLED = os.getenv("MAIL_ENABLED", "0") == "1"
+    MAIL_SERVER = os.getenv("MAIL_SERVER", "localhost")
+    MAIL_PORT = int(os.getenv("MAIL_PORT", "587"))
+    MAIL_USE_TLS = os.getenv("MAIL_USE_TLS", "1") == "1"
+    MAIL_USERNAME = os.getenv("MAIL_USERNAME")
+    MAIL_PASSWORD = os.getenv("MAIL_PASSWORD")
+    MAIL_DEFAULT_SENDER = os.getenv("MAIL_DEFAULT_SENDER", "pulse@example.com")
     DEBUG = False
     TESTING = False
 

@@ -1,0 +1,68 @@
+{% extends 'base.html' %}
+{% from 'macros/social.html' import avatar,token,post_card,pages with context %}
+{% macro connection_list(people, empty_message) %}
+    {% for person in people %}
+    <div class="connection-person">
+        <a class="person connection-identity" href="{{ url_for('social.profile',id=person.id) }}">
+            {{ avatar(person) }}
+            <div class="connection-name">
+                <b>{{ person.name }}</b>
+                <div class="muted">@{{ person.username }}</div>
+            </div>
+        </a>
+        {% if current_user.is_authenticated and not current_user.is_admin and current_user.id != person.id %}
+        <form class="connection-follow-form" method="post" action="{{ url_for('social.follow',id=person.id) }}">
+            {{ token() }}
+            <button type="submit" class="btn btn-sm {{ 'btn-outline-secondary' if person.id in my_follows else 'btn-primary' }}">
+                {{ 'Відписатися' if person.id in my_follows else 'Підписатися' }}
+            </button>
+        </form>
+        {% endif %}
+    </div>
+    {% else %}
+    <p class="muted text-center py-4 mb-0">{{ empty_message }}</p>
+    {% endfor %}
+{% endmacro %}
+{% block content %}
+<section class="panel">
+    <div class="person">
+        {{ avatar(user,true) }}
+        <div><div class="eyebrow">Профіль</div><h1 class="h2 mb-0">{{ user.name }}</h1>
+        <div class="muted">@{{ user.username }} {% if user.location %} · {{ user.location }}{% endif %}</div></div>
+    </div>
+    <p class="mt-3">{{ user.bio or 'Користувач ще не додав опис.' }}</p>
+    <div class="actions mb-3">
+        <span><b>{{ pagination.total }}</b> публікацій</span>
+        {% if not user.is_admin %}
+        <button type="button" class="connection-count" data-open-connections="followers"><b>{{ followers|length }}</b> підписників</button>
+        <button type="button" class="connection-count" data-open-connections="following"><b>{{ follows|length }}</b> підписок</button>
+        {% endif %}
+    </div>
+    {% if current_user.is_authenticated %}
+        {% if current_user.id==user.id %}
+        <a class="btn btn-primary" href="{{ url_for('social.settings') }}">Редагувати профіль</a>
+        {% elif not user.is_admin and not current_user.is_admin %}
+        <form method="post" action="{{ url_for('social.follow',id=user.id) }}">{{ token() }}<button class="btn btn-primary">{{ 'Відписатися' if following else 'Підписатися' }}</button></form>
+        {% endif %}
+    {% endif %}
+</section>
+
+{% if not user.is_admin %}
+<dialog id="connections-dialog" class="connections-dialog" aria-labelledby="connections-title">
+    <div class="connections-heading">
+        <h2 id="connections-title" class="h5 mb-0">{{ user.name }} — підписки</h2>
+        <button type="button" class="connections-close" data-close-connections aria-label="Закрити">×</button>
+    </div>
+    <div class="connections-tabs" role="tablist" aria-label="Списки підписок">
+        <button type="button" role="tab" id="followers-tab" aria-controls="followers-panel" aria-selected="true" data-connections-tab="followers" class="active">Підписники <b>{{ followers|length }}</b></button>
+        <button type="button" role="tab" id="following-tab" aria-controls="following-panel" aria-selected="false" data-connections-tab="following">Підписки <b>{{ follows|length }}</b></button>
+    </div>
+    <div id="followers-panel" role="tabpanel" aria-labelledby="followers-tab" class="connections-list" data-connections-panel="followers">{{ connection_list(followers,'Підписників поки немає.') }}</div>
+    <div id="following-panel" role="tabpanel" aria-labelledby="following-tab" class="connections-list" data-connections-panel="following" hidden>{{ connection_list(follows,'Підписок поки немає.') }}</div>
+</dialog>
+{% endif %}
+
+<h2 class="h4">Публікації</h2>
+{% for post in pagination.items %}{{ post_card(post) }}{% else %}<div class="panel muted">Публікацій поки немає.</div>{% endfor %}
+{{ pages(pagination) }}
+{% endblock %}

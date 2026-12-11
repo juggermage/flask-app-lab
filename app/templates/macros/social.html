@@ -1,0 +1,17 @@
+{% macro avatar(user,large=false) %}{% if user and user.avatar %}<img class="avatar {{ 'large' if large }}" src="{{ url_for('social.media',filename=user.avatar) }}" alt="Аватар">{% else %}<span class="avatar {{ 'large' if large }}">{{ user.name[0]|upper if user else '?' }}</span>{% endif %}{% endmacro %}
+{% macro token() %}<input type="hidden" name="csrf_token" value="{{ csrf_token() }}">{% endmacro %}
+{% macro pages(pagination) %}{% if pagination.pages > 1 %}<nav class="actions justify-content-center my-4">{% for p in pagination.iter_pages() %}{% if p %}<a class="btn {{ 'btn-primary' if p==pagination.page else 'btn-outline-secondary' }}" href="{{ url_for(request.endpoint, **dict(request.view_args or {}, **dict(request.args.to_dict(), page=p))) }}">{{ p }}</a>{% else %}<span>…</span>{% endif %}{% endfor %}</nav>{% endif %}{% endmacro %}
+{% macro post_card(post,detail=false) %}
+<article class="post-card">
+<div class="person">{{ avatar(post.user) }}<div>{% if post.user %}<a class="fw-bold" href="{{ url_for('social.profile',id=post.user.id) }}">{{ post.user.name }}</a><div class="muted">@{{ post.user.username }} · {{ post.posted.strftime('%d.%m.%Y %H:%M') }}</div>{% else %}<b>Невідомий автор</b>{% endif %}</div><span class="tag ms-auto">{{ post.category|post_category }}</span></div>
+<h2 class="h4 mt-3"><a class="text-dark" href="{{ url_for('posts.detail_post',id=post.id) }}">{{ post.title }}</a></h2>
+<div class="post-content">{{ post.content|safe_content }}</div>
+{% if post.image %}<img class="post-image" src="{{ url_for('social.media',filename=post.image) }}" alt="Зображення публікації">{% endif %}
+<div class="my-2">{% for tag in post.tags %}<a class="tag" href="{{ url_for('posts.all_posts',mode='all',tag=tag.name) }}">#{{ tag.name }}</a>{% endfor %}</div>
+<div class="actions border-top pt-3">
+{% if current_user.is_authenticated %}<button class="btn btn-outline-primary like-button" data-url="{{ url_for('posts.like',id=post.id) }}" data-liked="{{ 'true' if current_user.id in post.likes|map(attribute='user_id')|list else 'false' }}" data-csrf="{{ csrf_token() }}">♥ <span>{{ post.likes|length }}</span></button>{% else %}<span>♥ {{ post.likes|length }}</span>{% endif %}
+<a class="btn btn-outline-secondary" href="{{ url_for('posts.detail_post',id=post.id) }}">Коментарі · {{ post.comments|length }}</a>
+{% if current_user.is_authenticated %}<form class="bookmark-form" method="post" action="{{ url_for('posts.bookmark',id=post.id) }}" data-post-id="{{ post.id }}">{{ token() }}<input type="hidden" name="return_to" value="{{ request.full_path }}"><button type="submit" class="btn btn-outline-secondary" aria-pressed="{{ 'true' if current_user.id in post.bookmarks|map(attribute='user_id')|list else 'false' }}">{{ 'В обраному ✓' if current_user.id in post.bookmarks|map(attribute='user_id')|list else 'Зберегти' }}</button></form>{% endif %}
+{% if can_edit(post.user_id) %}<a class="btn btn-outline-secondary" href="{{ url_for('posts.update_post',id=post.id) }}">Редагувати</a><form method="post" action="{{ url_for('posts.delete_post',id=post.id) }}" onsubmit="return confirm('Видалити публікацію?')">{{ token() }}<button class="btn btn-outline-danger">Видалити</button></form>{% endif %}
+</div></article>
+{% endmacro %}

@@ -1,41 +1,9 @@
-{% extends 'base.html' %}
-{% from 'macros/form_macros.html' import render_field %}
-
-{% block title %}{{ title }}{% endblock %}
-
-{% block css %}
-    <link rel="stylesheet" href="{{ url_for('posts.static', filename='css/posts.css') }}">
-{% endblock %}
-
-{% block content %}
-<nav aria-label="breadcrumb">
-    <ol class="breadcrumb">
-        <li class="breadcrumb-item"><a href="{{ url_for('posts.all_posts') }}">Пости</a></li>
-        <li class="breadcrumb-item active" aria-current="page">{{ title }}</li>
-    </ol>
-</nav>
-
-<h1 class="mb-4">{{ title }}</h1>
-
-<div class="row">
-    <div class="col-lg-8">
-        <form method="post" novalidate>
-            {{ form.hidden_tag() }}
-            {{ render_field(form.title) }}
-            {{ render_field(form.content) }}
-            <div class="form-check mb-3">
-                {{ form.is_active(class="form-check-input") }}
-                {{ form.is_active.label(class="form-check-label") }}
-            </div>
-            {{ render_field(form.publish_date) }}
-            {{ render_field(form.category) }}
-            {{ render_field(form.author_id) }}
-            {{ render_field(form.tags, size=4) }}
-
-            {{ form.submit(class="btn btn-accent") }}
-            <a href="{{ url_for('posts.detail_post', id=post.id) if post else url_for('posts.all_posts') }}"
-               class="btn btn-outline-secondary">Скасувати</a>
-        </form>
-    </div>
-</div>
+{% extends 'base.html' %}{% from 'macros/form_macros.html' import render_field %}
+{% block content %}<div class="panel"><div class="eyebrow">Публікація</div><h1 class="h3">{{ 'Редагувати' if post else 'Нова публікація' }}</h1>
+<form method="post" enctype="multipart/form-data" id="post-form">{{ form.hidden_tag() }}{{ render_field(form.title) }}{{ render_field(form.category) }}
+<label class="form-label" for="editor">Текст публікації</label><div class="toolbar">{% for cmd,label in [('bold','Жирний'),('italic','Курсив'),('underline','Підкреслити'),('insertUnorderedList','Список'),('insertOrderedList','Нумерація'),('removeFormat','Очистити стиль')] %}<button type="button" class="btn btn-sm btn-outline-secondary" data-command="{{ cmd }}">{{ label }}</button>{% endfor %}</div>
+<div id="editor" class="editor" contenteditable="true" role="textbox" aria-label="Текст публікації">{{ form.content.data|default('',true)|safe_content }}</div>{{ form.content(id='content-source',style='display:none',required=false) }}{% for error in form.content.errors %}<p class="text-danger">{{ error }}</p>{% endfor %}
+<div class="mt-3">{{ render_field(form.hashtags) }}{{ render_field(form.image) }}</div>{% if post and post.image %}<img class="post-image" src="{{ url_for('social.media',filename=post.image) }}">{{ form.remove_image() }} {{ form.remove_image.label }}{% endif %}
+<div class="mt-3">{{ form.submit(class='btn btn-primary') }} <a href="{{ url_for('posts.all_posts') }}" class="btn btn-outline-secondary">Скасувати</a></div></form></div>
+<script>const editor=document.getElementById('editor');document.querySelectorAll('[data-command]').forEach(b=>{b.addEventListener('mousedown',e=>e.preventDefault());b.addEventListener('click',()=>{editor.focus();document.execCommand(b.dataset.command,false,null)})});document.getElementById('post-form').addEventListener('submit',()=>document.getElementById('content-source').value=editor.innerHTML);</script>
 {% endblock %}
